@@ -1,0 +1,19 @@
+emulation CreateCANHub "canBus"
+emulation SetGlobalQuantum "0.000025"
+
+mach create "requester"
+machine LoadPlatformDescription @platforms/cpus/stm32h753.repl
+sysbus LoadELF $ORIGIN/build/requester.elf
+connector Connect sysbus.fdcan1 canBus
+sysbus.usart3 CreateFileBackend $ORIGIN/build/requester.log
+
+mach create "responder"
+machine LoadPlatformDescription @platforms/cpus/stm32h753.repl
+sysbus LoadELF $ORIGIN/build/responder.elf
+connector Connect sysbus.fdcan1 canBus
+
+mach create "logger"
+machine LoadPlatformDescription @platforms/cpus/stm32h753.repl
+sysbus LoadELF $ORIGIN/build/logger.elf
+connector Connect sysbus.fdcan1 canBus
+sysbus.usart3 CreateFileBackend $ORIGIN/build/results.csv

@@ -2,7 +2,7 @@ CROSS_COMPILE ?= arm-none-eabi-
 RENODE ?= renode
 PYTHON ?= python3
 CC = $(CROSS_COMPILE)gcc
-CFLAGS = -mcpu=cortex-m7 -mthumb -std=c11 -Os -Wall -Wextra -Werror -ffreestanding \
+CFLAGS = -mcpu=cortex-m4 -mthumb -std=c11 -Os -Wall -Wextra -Werror -ffreestanding \
          -ffunction-sections -fdata-sections
 LDFLAGS = -nostdlib -Wl,--gc-sections,--build-id=none -T firmware.ld
 FIRMWARE = build/requester.elf build/responder.elf build/logger.elf

@@ -12,8 +12,8 @@ def main():
     for sequence in range(1, 6):
         sample = 100 + sequence
         for frame_id, result in (("101", 0), ("102", sample * 2)):
-            payload = struct.pack("<III", sequence, sample, result).hex().upper()
-            expected.append([frame_id, "FD", "12", payload])
+            payload = struct.pack("<IHH", sequence, sample, result).hex().upper()
+            expected.append([frame_id, "CAN", "8", payload])
 
     with (build / "results.csv").open(newline="", encoding="ascii") as capture:
         rows = list(csv.reader(capture))
@@ -24,7 +24,7 @@ def main():
         "PASS: requester verified all 5 replies"
     ):
         sys.exit("Requester did not verify all five replies")
-    print("PASS: requester verified 5 replies and logger captured all 10 CAN-FD frames")
+    print("PASS: requester verified 5 replies and logger captured all 10 Classical CAN frames")
 
 
 if __name__ == "__main__":

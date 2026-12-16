@@ -1,0 +1,57 @@
+---
+title: "Mathematical & Control-Theoretic Analysis of Data Center Immersion Cooling with ML Layer and PID Controller"
+author: "EL 5th Sem — Data Center Cooling Project (immersion branch)"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    theme: flatly
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE)
+```
+
+## 1. Governing Thermodynamic Equations
+
+We model a 42U single-phase dielectric immersion cooling tank ($V_f = 650\text{ L}$, nominal rack load $Q_{IT,\text{nom}} = 40\text{ kW}$) using a coupled 3-node lumped-parameter energy balance:
+
+1. **Server Silicon Die / Junction Node ($T_j$):**
+$$C_j \frac{dT_j}{dt} = Q_{IT}(t) - \frac{T_j - T_b}{R_{jc} + R_{\text{conv}}(\dot{m})}, \qquad R_{\text{conv}}(\dot{m}) = \frac{1}{h_0 \left(\frac{\dot{m}}{\dot{m}_0}\right)^{0.8} A_s}$$
+
+2. **Bulk Dielectric Fluid Bath Node ($T_b$):**
+$$C_b \frac{dT_b}{dt} = \frac{T_j - T_b}{R_{jc} + R_{\text{conv}}(\dot{m})} - \dot{m} c_p (T_b - T_{hx}) - U_{\text{loss}} A_{\text{tank}} (T_b - T_{\text{amb}})$$
+
+3. **CDU Plate Heat Exchanger Return Node ($T_{hx}$):**
+$$C_{hx} \frac{dT_{hx}}{dt} = \dot{m} c_p (T_b - T_{hx}) - \varepsilon(\dot{m}) \dot{m} c_p (T_b - T_{cw}), \qquad \varepsilon(\dot{m}) = 1 - \exp\!\left(-\frac{UA_{hx}}{\dot{m} c_p}\right)$$
+
+## 2. Two-Phase Nucleate Boiling & Critical Heat Flux
+
+For two-phase immersion (e.g., 3M Novec 7100, $T_{\text{sat}} = 61^\circ\text{C}$), wall superheat follows the **Rohsenow correlation** bounded by the **Zuber Critical Heat Flux (CHF)**:
+
+$$q''_{\text{CHF}} = 0.131 \, h_{fg} \sqrt{\rho_v} \left[\sigma g (\rho_l - \rho_v)\right]^{1/4}$$
+
+## 3. ML Predictive Layer + Anti-Windup PID Controller
+
+The control law combines a physics-informed feedforward mass flow rate $\dot{m}_{ff}(t)$ driven by a 10-minute-ahead ML load forecast $\hat{Q}_{IT}(t+\Delta t)$ with an adaptive-gain, clamping anti-windup PID feedback loop:
+
+$$\dot{m}_{ff}(t) = \frac{\hat{Q}_{IT}(t+\Delta t)}{c_p \Delta T_{\text{target}}}, \qquad \dot{m}(t) = \text{clip}\!\left(\dot{m}_{ff}(t) + \alpha(t) K_p e(t) + K_i \int e(\tau)\,d\tau + \alpha(t) K_d \frac{de_f}{dt},\; \dot{m}_{\min},\; \dot{m}_{\max}\right)$$
+
+where $e(t) = T_b(t) - T_{b,\text{sp}}$ and $\alpha(t) = 1 + 0.35 \max\!\left(0, \frac{\hat{Q}_{IT} - Q_{\text{nom}}}{Q_{\text{nom}}}\right)$.
+
+## 4. Execute Full R Analysis Suite
+
+```{r run-analysis}
+source("01_thermodynamic_and_heat_transfer_math.R")
+source("02_control_theory_ml_pid_analysis.R")
+```
+
+## 5. Summary Tables
+
+```{r tables}
+knitr::kable(read.csv("tables/dielectric_fluid_properties.csv"), digits = 3,
+             caption = "Dielectric Fluid Thermophysical & Dimensionless Comparison")
+knitr::kable(read.csv("tables/controller_kpi_summary.csv"), digits = 3,
+             caption = "24-Hour Closed-Loop Controller KPI Summary")
+```

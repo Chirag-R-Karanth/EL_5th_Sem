@@ -1,0 +1,87 @@
+\documentclass[journal]{IEEEtran}
+\usepackage{amsmath,booktabs,graphicx,url}
+\begin{document}
+\title{Comparative Thermal--Hydraulic Analysis and Energy Optimization of Direct-to-Chip and Immersion Cooling for High-Density AI Data Centers}
+\author{Research draft --- author information to be confirmed}
+\maketitle
+\begin{abstract}
+Liquid cooling offers a pathway to managing concentrated computational heat loads, but architecture selection requires a common energy boundary and explicit thermal constraints. This work combines descriptive air-cooling retrofit summaries with a reduced-order comparison of direct-to-chip and single-phase immersion cooling. Across twelve rack exhaust locations, the mean retrofit-minus-baseline temperature difference is 1.13 K, while the separate operating sessions exhibit a 0.39 K reduction in mean inlet temperature. A conditional 100-kW scenario yields auxiliary-power ratios of 0.106 and 0.073 for direct-to-chip and immersion, respectively. These predictions depend on assumed heat capture, hydraulic resistance and heat rejection efficiency and are not measured liquid-cooling performance. A constrained supervisory control formulation and a validation protocol are proposed.
+\end{abstract}
+\begin{IEEEkeywords}Data centers, immersion cooling, liquid cooling, thermal management, energy optimization.\end{IEEEkeywords}
+\section{Introduction}
+\IEEEPARstart{A}{I} computing concentrates electrical demand into increasingly dense installations. Facility capacity estimates such as those published by Epoch AI \cite{epoch} motivate improved heat removal, but cannot establish cooling efficiency. A comparison must distinguish heat capture at the server, transport through the coolant circuit, and final heat rejection. This study develops a transparent engineering model and identifies the conditions under which immersion may outperform direct-to-chip (DTC) cooling. The contribution is a conditional comparison, not a claim of experimentally established superiority.
+\section{Evidence and Methodology}
+The ThermoTwin repository \cite{repo} provides summarized air-cooling observations associated with the Zenodo archive \cite{zenodo}. Its audit identifies two two-hour sessions containing 711 and 717 records, respectively, with different door states and acquisition times. The raw archives were not independently retrieved for this draft. The forecasting publication \cite{forecast} is a candidate methodological reference; the underlying operational records are not available in the repository. The hyperscale dataset \cite{kaggle} remains unverified and is excluded from quantitative inference. The repository also identifies 100,000 synthetic telemetry rows, which are not experimental evidence. These sources are not joined because their observation units and provenance differ.
+\section{Cooling Architectures}
+DTC cooling transfers heat through the package, thermal interface material and cold plate into a manifold and coolant distribution unit (CDU). Residual heat from components outside the cold plates requires an air path. Single-phase immersion submerges compatible equipment in a dielectric liquid circulated through a heat exchanger. Two-phase immersion instead relies on evaporation and condensation, introducing saturation-pressure, critical-heat-flux and containment constraints. It is discussed qualitatively but not represented by the single-phase numerical model.
+\begin{figure}[!t]\centering\includegraphics[width=\columnwidth]{architecture.pdf}\caption{Conceptual cooling architectures and common heat rejection boundary.}\end{figure}
+\section{Mathematical Framework}
+\subsection{Energy Conservation}
+For IT power $P$, liquid heat capture fraction $\alpha$, coolant density $\rho$, specific heat $c_p$, and temperature rise $\Delta T$, the steady-state balance is
+\begin{align}
+\dot Q_l&=\alpha P=\dot m c_p\Delta T,\\
+\dot V&=\frac{\alpha P}{\rho c_p\Delta T}.
+\end{align}
+The remaining heat $(1-\alpha)P$ is removed through an independent air path. For ideal latent-only two-phase heat transport, $\dot m_v=\alpha P/h_{fg}$, where $h_{fg}$ is latent heat of vaporization.
+\subsection{Hydraulic Model}
+The Darcy--Weisbach relation including minor losses is
+\begin{equation}
+\Delta p=\left(f\frac{L}{D_h}+\sum K\right)\frac{\rho v^2}{2}.
+\end{equation}
+Pump electrical input is $P_p=\Delta p\dot V/\eta$. With an approximately constant quadratic system coefficient $k$, $\Delta p=k\dot V^2$, hence $P_p=k\dot V^3/\eta$. This approximation is not valid across arbitrary flow regimes. In particular, viscosity changes can alter the friction factor and invalidate constant-$k$ scaling.
+\subsection{Component Temperature}
+A lumped junction model is
+\begin{equation}
+C_j\frac{dT_j}{dt}=q_j-\frac{T_j-T_f}{R_j},
+\end{equation}
+where $q_j$ is component heat, $C_j$ is thermal capacitance and $R_j$ is effective junction-to-fluid resistance. For a constant step in heat and fluid temperature, the solution is
+\begin{equation}
+T_j(t)=T_f+q_jR_j+(T_j(0)-T_f-q_jR_j)e^{-t/(R_jC_j)}.
+\end{equation}
+The resistance includes conduction and convection contributions; a simplified slab and surface model gives $R=L/(k_s A)+1/(hA)$. Local fluid temperature, not rack-average temperature, governs component safety.
+\section{Energy and Control}
+Let $C_l$ and $C_a$ denote effective liquid and residual air heat-rejection COPs, excluding the separately counted primary pump. Then
+\begin{equation}
+P_c=P_p+\alpha P/C_l+(1-\alpha)P/C_a.
+\end{equation}
+The partial PUE proxy $1+P_c/P$ excludes other facility overhead. True PUE requires synchronized facility and IT energy meters. For immersion (I) to outperform DTC (D), assuming identical COPs,
+\begin{equation}
+P_{p,I}-P_{p,D}<P(\alpha_I-\alpha_D)(1/C_a-1/C_l).
+\end{equation}
+This criterion shows that additional liquid capture is beneficial only when its avoided air-path energy exceeds any incremental liquid-path cost.
+A supervisory controller can select coolant flow and supply temperature over a horizon $H$:
+\begin{equation}
+\min_{u_0,\ldots,u_{H-1}}\sum_{k=0}^{H-1}(P_{c,k}\Delta t+\lambda\|u_k-u_{k-1}\|^2)
+\end{equation}
+subject to the thermal state equations, $T_{j,k}\le T_{\max}$, bounded flow, pressure, and actuator slew. Independent interlocks, sensor plausibility checks and fallback control are necessary. This is a proposed architecture, not an implemented or trained AI controller.
+\section{Results}
+\subsection{Descriptive Air-Cooling Observations}
+\begin{figure}[!t]\centering\includegraphics[width=\columnwidth]{rack.pdf}\caption{Repository-reported spatial exhaust profiles. The two operating sessions are not controlled replicates.}\end{figure}
+Mean inlet temperature changes from 22.91 to 22.53 degrees Celsius. The largest paired exhaust increase is 3.3 K at U40. The upper rack region is warmer in both configurations. The apparent improvement in inlet temperature and deterioration in exhaust temperature are not contradictory because they describe distinct locations. Different door states and session times prevent causal attribution. Spatial dependence also precludes treating the twelve positions as independent experimental replicates.
+\subsection{Conditional Liquid-Cooling Comparison}
+\begin{table}[!t]\caption{Illustrative Model Parameters (Not Measured)}\centering\begin{tabular}{lrr}\toprule Parameter&DTC&Immersion\\\midrule Capture fraction&0.80&0.98\\Density (kg/m$^3$)&997&800\\Specific heat (J/kg K)&4180&2000\\Coolant rise (K)&10&10\\Pressure drop at 100 kW (kPa)&100&30\\Pump efficiency&0.65&0.65\\Liquid COP&15&15\\Air COP&4&4\\\bottomrule\end{tabular}\end{table}
+\begin{figure}[!t]\centering\includegraphics[width=\columnwidth]{power.pdf}\caption{Modelled auxiliary power under the assumed system curves.}\end{figure}
+At 100 kW, DTC and immersion require approximately 1.92 and 6.13 L/s, respectively. Pump inputs are 0.295 and 0.283 kW. The lower volumetric heat capacity of the assumed dielectric fluid requires greater flow, despite its lower assumed pressure drop. The partial PUE proxies are 1.106 and 1.073. The difference is dominated by the assumed residual air cooling fraction rather than pumping energy. These results cannot establish actual facility savings.
+\begin{figure}[!t]\centering\includegraphics[width=\columnwidth]{sensitivity.pdf}\caption{Conditional sensitivity of immersion partial PUE to capture fraction and pressure drop at 100 kW.}\end{figure}
+\subsection{Sensitivity and Transient Response}
+At fixed load and coolant rise, pump power varies linearly with pressure drop if flow is held fixed. The sensitivity map varies capture and pressure independently to illustrate design uncertainty, not a probability distribution. A separate component step-response scenario uses $q_j=700$ W, $C_j=1200$ J/K, $T_f=35$ degrees Celsius and resistances 0.045 and 0.055 K/W. The corresponding time constants are 54 and 66 s, with equilibrium temperatures 66.5 and 73.5 degrees Celsius. These resistances are illustrative and not assigned to a particular commercial technology.
+\begin{figure}[!t]\centering\includegraphics[width=\columnwidth]{transient.pdf}\caption{Illustrative component thermal step responses.}\end{figure}
+\section{Engineering and Economic Discussion}
+DTC preserves conventional rack service procedures but introduces many fluid connections and may retain air cooling. Immersion can increase heat capture but introduces fluid compatibility, tank access, lifting and structural requirements. Two-phase systems additionally require control of vapor containment and boiling limits. Neither technology is universally superior. Climate and heat-exchanger approach temperature govern the opportunity for compressor-free heat rejection. Water use depends on the facility rejection method and cannot be inferred from the primary coolant alone.
+Discounted ownership cost over $N$ years can be expressed as
+\begin{equation}
+\mathrm{TCO}=C_0+\sum_{t=1}^{N}\frac{C_{e,t}+C_{m,t}+C_{w,t}}{(1+r)^t},
+\end{equation}
+where electricity, maintenance and water costs are denoted by $C_e,C_m,C_w$. For a constant 100-kW load, the scenario auxiliary-power difference is approximately 3.31 kW, corresponding to 29.0 MWh/year at continuous operation. This is an extrapolation of assumptions, not a forecast of savings. Actual cost comparison requires quotations, duty cycles, fluid replacement intervals and tariffs.
+\section{Limitations and Validation Protocol}
+The liquid model is uncalibrated and uses constant properties and effective COPs. A controlled validation campaign should match IT workloads, ambient conditions and component limits; meter all cooling and IT power; record coolant flow, pressure and temperatures; and repeat trials. Sensor calibration and uncertainty propagation should precede statistical comparisons. The existing air-cooling observations cannot validate liquid architectures. No CFD, hardware validation or measured liquid-cooling savings are claimed.
+\section{Conclusion}
+A reduced-order comparison identifies the interplay of heat capture, coolant properties, hydraulic losses and residual air cooling. The conditional crossover criterion provides a useful design screening tool. Reliable architecture selection requires measured system curves, component thermal resistance, site-specific heat rejection and lifecycle costs.
+\begin{thebibliography}{5}
+\bibitem{epoch} Epoch AI, ``AI Data Centers.'' [Online]. Available: \url{https://epoch.ai/data/ai-data-centers}
+\bibitem{repo} EL 5th Sem, ``Datacenter cooling: ThermoTwin project,'' GitHub. [Online]. Available: \url{https://github.com/Chirag-R-Karanth/EL_5th_Sem}
+\bibitem{zenodo} Zenodo, record 7035829. [Online]. Available: \url{https://zenodo.org/records/7035829}
+\bibitem{forecast} \emph{Energies}, vol. 18, no. 10, Art. no. 2581, 2025. [Online]. Available: \url{https://www.mdpi.com/1996-1073/18/10/2581}
+\bibitem{kaggle} Deeplumiere, ``Hyperscale Data Center Dataset,'' Kaggle. [Online]. Available: \url{https://www.kaggle.com/datasets/deeplumiere/hyperscale-data-center-dataset}
+\end{thebibliography}
+\end{document}

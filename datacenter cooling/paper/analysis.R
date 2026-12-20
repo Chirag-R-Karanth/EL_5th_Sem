@@ -1,0 +1,5 @@
+u <- seq(20,42,2)
+a <- c(24.2,24.7,24.5,23.6,24.9,24.2,25.3,32.2,31.6,33.1,28.3,28.6)
+b <- c(23.9,24.7,24.4,23.9,25.3,24.5,27.1,35.1,34.1,34.1,31.6,30.1)
+print(summary(b-a))
+pdf('rack_R.pdf'); matplot(u,cbind(a,b),type='b',xlab='Rack U',ylab='Exhaust temperature (C)'); legend('topleft',c('Previous','Retrofit'),lty=1:2); dev.off()
